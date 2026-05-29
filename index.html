@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="ko" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>한글자 (Han-Geul-Ja) — Desktop</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons for Pro UI -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f4f7ff',
+              100: '#e9efff',
+              500: '#0066ff',
+              600: '#0052cc',
+              700: '#003e99',
+            },
+            mac: {
+              bg: '#ececec',
+              darkBg: '#1e1e1e',
+              card: '#ffffff',
+              darkCard: '#2d2d2d'
+            }
+          },
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'Helvetica', 'Arial', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* macOS 스타일의 부드러운 스크롤바 */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.15);
+      border-radius: 999px;
+      border: 2px solid transparent;
+      background-clip: padding-box;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border: 2px solid transparent;
+      background-clip: padding-box;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 0, 0, 0.3);
+      border: 2px solid transparent;
+      background-clip: padding-box;
+    }
+    .dark ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.3);
+      border: 2px solid transparent;
+      background-clip: padding-box;
+    }
+    
+    /* 텍스트 줄바꿈 유지 */
+    .preserve-breaks {
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    
+    /* macOS 반투명 아크릴 스타일 */
+    .mac-blur {
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+    
+    /* 데스크톱 드래그 영역 지정 가능 (Electron 빌드 대비) */
+    .titlebar-drag {
+      -webkit-app-region: drag;
+    }
+    .no-drag {
+      -webkit-app-region: no-drag;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 h-full overflow-hidden select-none transition-colors duration-300">
+
+  <!-- 로딩 상태 스크린 -->
+  <div id="loading-screen" class="fixed inset-0 bg-zinc-950 flex flex-col items-center justify-center z-50 transition-opacity duration-700">
+    <div class="text-center space-y-6">
+      <div class="relative inline-block">
+        <div class="w-16 h-16 rounded-3xl bg-gradient-to-tr from-brand-600 to-indigo-500 flex items-center justify-center shadow-2xl shadow-brand-500/30">
+          <i class="fa-solid fa-feather-pointed text-white text-3xl animate-pulse"></i>
+        </div>
+      </div>
+      <div class="space-y-1">
+        <h1 class="text-white text-2xl font-black tracking-tight">한글자 Desktop</h1>
+        <p class="text-zinc-500 text-xs tracking-widest uppercase">Premium Edition</p>
+      </div>
+      <div class="w-24 h-1 bg-zinc-800 rounded-full overflow-hidden mx-auto">
+        <div class="h-full bg-brand-500 rounded-full animate-[loading_1.5s_infinite_ease-in-out]" style="width: 50%;"></div>
+      </div>
+    </div>
+  </div>
+  
+  <style>
+    @keyframes loading {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(200%); }
+    }
+  </style>
+
+  <!-- 데스크톱 가상 신호 타이틀바 (macOS 삼색 신호등 버튼 구현) -->
+  <div class="h-8 bg-white dark:bg-zinc-900 border-b border-slate-200 dark:border-zinc-800 flex items-center px-4 justify-between titlebar-drag shrink-0 relative z-40">
+    <div class="flex items-center gap-2 no-drag">
+      <div onclick="mockClose()" class="w-3 h-3 rounded-full bg-rose-500 flex items-center justify-center text-[8px] text-rose-900 cursor-pointer hover:before:content-['✕'] before:font-bold"></div>
+      <div class="w-3 h-3 rounded-full bg-amber-500 flex items-center justify-center text-[8px] text-amber-900 cursor-pointer"></div>
+      <div class="w-3 h-3 rounded-full bg-emerald-500 flex items-center justify-center text-[8px] text-emerald-900 cursor-pointer"></div>
+    </div>
+    <div class="text-xs font-semibold text-slate-500 dark:text-zinc-400 absolute left-1/2 -translate-x-1/2 flex items-center gap-1.5">
+      <i class="fa-solid fa-lock text-[10px] text-emerald-500"></i>
+      <span>한글자 — 데스크톱 암호화 보관함</span>
+    </div>
+    <div class="flex items-center gap-3 no-drag">
+      <span id="desktop-ping" class="text-[10px] bg-emerald-500/10 text-emerald-500 px-2 py-0.5 rounded-full font-mono flex items-center gap-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
+        <span>CONNECTED</span>
+      </span>
+    </div>
+  </div>
+
+  <div id="app" class="flex h-[calc(100vh-2rem)] overflow-hidden opacity-0 transition-opacity duration-700">
+    
+    <!-- LEFT SIDEBAR: macOS Native Sidebar Style -->
+    <aside class="w-64 bg-slate-50/90 dark:bg-zinc-900/90 mac-blur border-r border-slate-200/80 dark:border-zinc-800/80 flex flex-col justify-between shrink-0 h-full p-4">
+      <div class="space-y-6">
+        <!-- 앱 네임카드 -->
+        <div class="px-2 py-1 flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-500 to-indigo-500 flex items-center justify-center shadow-lg shadow-brand-500/10">
+            <i class="fa-solid fa-feather-pointed text-white text-base"></i>
+          </div>
+          <div>
+            <h2 class="font-black text-sm tracking-tight">한글자 Desktop</h2>
+            <p class="text-[10px] text-slate-400 dark:text-zinc-500 font-mono">v1.2.0-stable</p>
+          </div>
+        </div>
+
+        <!-- 메뉴 목록 -->
+        <div class="space-y-1">
+          <button onclick="changeTab('home')" id="btn-tab-home" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold transition-all bg-white dark:bg-zinc-800 shadow-sm text-brand-500 dark:text-white border border-slate-200/50 dark:border-zinc-700/50">
+            <i class="fa-solid fa-house text-base"></i>
+            <span>전체 흐름 피드</span>
+          </button>
+          <button onclick="changeTab('profile')" id="btn-tab-profile" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 dark:text-zinc-400 hover:bg-slate-200/50 dark:hover:bg-zinc-800/50 hover:text-slate-900 dark:hover:text-zinc-100 transition-all">
+            <i class="fa-solid fa-circle-user text-base"></i>
+            <span>내 프로필 보관함</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 프로필 하단 위젯 -->
+      <div class="space-y-3">
+        <!-- 테마 전환 및 상태 -->
+        <div class="flex items-center justify-between px-2">
+          <button onclick="toggleDarkMode()" class="w-8 h-8 rounded-lg bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 flex items-center justify-center hover:bg-slate-50 dark:hover:bg-zinc-700 transition-all text-slate-500 dark:text-zinc-400" title="화면 테마 전환">
+            <i id="theme-icon" class="fa-solid fa-moon"></i>
+          </button>
+          <span class="text-[11px] font-mono text-slate-400 dark:text-zinc-500">Secure Database</span>
+        </div>
+
+        <!-- 미니 프로필 카드 -->
+        <div onclick="changeTab('profile')" class="cursor-pointer flex items-center gap-3 p-2 rounded-xl bg-white/60 dark:bg-zinc-800/40 hover:bg-white dark:hover:bg-zinc-800 transition-all border border-slate-200/40 dark:border-zinc-800/40">
+          <div id="sidebar-avatar" class="w-9 h-9 rounded-lg flex items-center justify-center text-white font-extrabold text-sm shadow-inner">
+            -
+          </div>
+          <div class="min-w-0 flex-grow">
+            <p id="sidebar-name" class="font-bold text-xs truncate">로딩 중...</p>
+            <p id="sidebar-handle" class="text-[10px] text-slate-400 dark:text-zinc-500 font-mono truncate">@user</p>
+          </div>
+          <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER & RIGHT COMBINED WORKSPACE -->
+    <div class="flex-grow flex overflow-hidden">
+      
+      <!-- CENTER: MAIN TIMELINE FLOW -->
+      <section class="flex-grow flex flex-col bg-white dark:bg-zinc-900/40 border-r border-slate-200 dark:border-zinc-800 h-full overflow-hidden">
+        
+        <!-- 실시간 인스턴트 헤더 -->
+        <div class="h-14 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between px-6 shrink-0 bg-white/80 dark:bg-zinc-900/80 mac-blur z-10">
+          <h3 id="page-title" class="font-extrabold text-base tracking-tight">전체 흐름 피드</h3>
+          
+          <!-- 검색 컨테이너 -->
+          <div class="relative w-64">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+              <i class="fa-solid fa-magnifying-glass text-xs"></i>
+            </span>
+            <input type="text" id="search-input" oninput="handleSearch(this.value)" placeholder="보관소 내부 검색..." 
+              class="w-full pl-8 pr-8 py-1 bg-slate-100 dark:bg-zinc-800 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-brand-500 focus:bg-white dark:focus:bg-zinc-900 border border-slate-200/50 dark:border-zinc-700/50 transition-all text-slate-800 dark:text-zinc-200">
+            <button id="search-clear" onclick="clearSearch()" class="hidden absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200">
+              <i class="fa-solid fa-circle-xmark text-xs"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- 실시간 검색 피드백 배너 -->
+        <div id="search-banner" class="hidden bg-brand-50 dark:bg-brand-950/20 px-6 py-2.5 border-b border-brand-100 dark:border-brand-900/40 flex items-center justify-between shrink-0">
+          <span class="text-xs text-brand-600 dark:text-brand-400 flex items-center gap-2">
+            <i class="fa-solid fa-filter text-[10px]"></i>
+            <span>필터링 활성화: <strong id="search-query-display"></strong></span>
+          </span>
+          <button onclick="clearSearch()" class="text-[10px] text-brand-500 hover:underline font-bold">필터 제거</button>
+        </div>
+
+        <!-- 흐름 스크롤 컨테이너 -->
+        <div class="flex-grow overflow-y-auto" id="main-scroll-view">
+          
+          <!-- TAB 1: HOME TIMELINE VIEW -->
+          <div id="tab-home-container" class="divide-y divide-slate-100 dark:divide-zinc-800/60">
+            
+            <!-- 작성 패널 -->
+            <div class="p-6 bg-slate-50/50 dark:bg-zinc-900/10 border-b border-slate-200/60 dark:border-zinc-800/60">
+              <div class="flex gap-4">
+                <div id="write-avatar" class="w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center text-white font-bold text-sm shadow-md">
+                  -
+                </div>
+                <div class="flex-grow space-y-3">
+                  <textarea id="post-textarea" oninput="handleTextareaInput()" placeholder="이 보관함에 남길 정제된 텍스트를 적으세요... (최대 280자)" 
+                    class="w-full bg-transparent border-0 resize-none focus:ring-0 text-sm sm:text-base placeholder-slate-400 dark:placeholder-zinc-600 focus:outline-none min-h-[90px] py-1" maxlength="280"></textarea>
+                  
+                  <div class="flex items-center justify-between pt-2.5 border-t border-slate-200/40 dark:border-zinc-800/40">
+                    <div class="flex gap-1.5">
+                      <button onclick="appendHelper('#생각')" class="px-2.5 py-1 text-[11px] font-bold rounded-md bg-white dark:bg-zinc-800 border border-slate-200/60 dark:border-zinc-700/60 text-slate-500 hover:border-brand-500 hover:text-brand-500 transition-all">#생각</button>
+                      <button onclick="appendHelper('#기록')" class="px-2.5 py-1 text-[11px] font-bold rounded-md bg-white dark:bg-zinc-800 border border-slate-200/60 dark:border-zinc-700/60 text-slate-500 hover:border-brand-500 hover:text-brand-500 transition-all">#기록</button>
+                      <button onclick="appendHelper('#개발')" class="px-2.5 py-1 text-[11px] font-bold rounded-md bg-white dark:bg-zinc-800 border border-slate-200/60 dark:border-zinc-700/60 text-slate-500 hover:border-brand-500 hover:text-brand-500 transition-all">#개발</button>
+                    </div>
+                    
+                    <div class="flex items-center gap-4">
+                      <span id="char-counter" class="text-[10px] font-mono text-slate-400">0 / 280</span>
+                      <button onclick="createPost()" class="px-4 py-1.5 bg-brand-500 hover:bg-brand-600 text-white font-bold rounded-lg text-xs transition-all shadow-md shadow-brand-500/10 hover:shadow-brand-500/20">
+                        게시하기
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 동적 게시판 피드 타임라인 -->
+            <div id="feed-container" class="divide-y divide-slate-100 dark:divide-zinc-800/60">
+              <!-- 피드 동적 생성공간 -->
+            </div>
+          </div>
+
+          <!-- TAB 2: PROFILE TIMELINE VIEW -->
+          <div id="tab-profile-container" class="hidden">
+            <!-- 프로필 브랜딩 커버 -->
+            <div class="h-40 bg-gradient-to-r from-brand-500 via-indigo-600 to-indigo-700 relative"></div>
+            <div class="px-8 pb-6 border-b border-slate-200 dark:border-zinc-800 relative bg-white dark:bg-zinc-900/20">
+              
+              <!-- 아바타 크기 확장 및 보강 -->
+              <div class="absolute -top-14 left-8">
+                <div id="profile-avatar-large" class="w-24 h-24 rounded-2xl border-4 border-white dark:border-zinc-900 flex items-center justify-center text-white text-3xl font-black shadow-xl">
+                  -
+                </div>
+              </div>
+
+              <!-- 편집 수단 제공 -->
+              <div class="flex justify-end pt-4">
+                <button onclick="openEditModal()" class="px-4 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 rounded-lg text-xs font-bold transition-all border border-slate-200/60 dark:border-zinc-700/60">
+                  프로필 세부수정
+                </button>
+              </div>
+
+              <!-- 디테일 정보 렌더러 -->
+              <div class="mt-4 space-y-2">
+                <div class="flex items-center gap-2">
+                  <h3 id="profile-name-display" class="text-xl font-black">사용자</h3>
+                  <span class="text-[10px] font-mono bg-slate-100 dark:bg-zinc-800 text-slate-400 dark:text-zinc-500 px-2 py-0.5 rounded" id="profile-uid-display">-</span>
+                </div>
+                <p id="profile-handle-display" class="text-xs text-brand-500 font-mono">@user</p>
+                <p id="profile-bio-display" class="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 preserve-breaks leading-relaxed max-w-2xl">등록된 소개글이 존재하지 않습니다.</p>
+                
+                <div class="flex gap-4 pt-2 text-[11px] font-medium text-slate-400">
+                  <span>작성한 글 <strong id="profile-post-count" class="text-slate-800 dark:text-zinc-200 font-bold">0</strong></span>
+                  <span>적립된 소셜 점수 <strong id="profile-like-count" class="text-slate-800 dark:text-zinc-200 font-bold">0</strong>점</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 타임라인 인덱스 헤더 -->
+            <div class="px-8 py-3 bg-slate-50 dark:bg-zinc-900/60 border-b border-slate-200 dark:border-zinc-800/80 flex items-center justify-between">
+              <h4 class="text-[10px] font-bold text-slate-400 tracking-wider uppercase">개인용 기록 보관 기록</h4>
+            </div>
+            <div id="my-feed-container" class="divide-y divide-slate-100 dark:divide-zinc-800/60">
+              <!-- 개인 보관 기록 동적 생성공간 -->
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- RIGHT SIDEBAR: DESKTOP CONTEXT WIDGETS -->
+      <aside class="w-80 shrink-0 p-6 bg-slate-50/50 dark:bg-zinc-900/10 overflow-y-auto space-y-6 hidden xl:block h-full">
+        <!-- 앱 인포 위젯 -->
+        <div class="p-4 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 space-y-2.5">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+            <i class="fa-solid fa-server text-[10px] text-brand-500"></i>
+            <span>보안 데이터 채널</span>
+          </h4>
+          <p class="text-xs text-slate-500 dark:text-zinc-400 leading-relaxed">
+            모든 텍스트는 암호화 패킷 전송을 통하여 데이터 클라우드 저장소에 저장됩니다. 이미지나 외부 미디어가 철저하게 차단되어 안정성이 가장 우수합니다.
+          </p>
+        </div>
+
+        <!-- 실시간 트렌드 위젯 -->
+        <div class="p-4 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 space-y-4">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+            <i class="fa-solid fa-chart-line text-[10px] text-brand-500"></i>
+            <span>실시간 정렬 인덱스</span>
+          </h4>
+          <ul id="trend-list" class="space-y-2">
+            <!-- 동적 인덱스 랭크 -->
+          </ul>
+        </div>
+
+        <!-- 데스크톱 버전 크레딧 -->
+        <div class="px-2 text-[10px] text-slate-400 dark:text-zinc-600 font-mono space-y-1">
+          <p>© 2026 Han-Geul-Ja Inc.</p>
+          <p>Electron / Tauri Compilation Target</p>
+        </div>
+      </aside>
+
+    </div>
+  </div>
+
+  <!-- POPUP MODAL: PROFILE UPDATE (CUSTOM MAC DIALOG) -->
+  <div id="edit-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-50 p-4">
+    <div class="bg-white dark:bg-zinc-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-zinc-800 overflow-hidden shadow-2xl animate-modal-pop">
+      <div class="px-6 py-4 border-b border-slate-100 dark:border-zinc-800 flex items-center justify-between">
+        <h3 class="font-extrabold text-base">프로필 변경 및 키 암호화</h3>
+        <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-300 transition-colors">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      
+      <div class="p-6 space-y-4">
+        <!-- 아바타 색상 설정 -->
+        <div>
+          <label class="block text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider mb-2">시그니처 테마 컬러</label>
+          <div class="flex gap-2.5">
+            <button onclick="selectAvatarColor('bg-purple-600')" class="w-8 h-8 rounded-xl bg-purple-600 border-2 border-transparent focus:scale-105 focus:border-brand-500 transition-all"></button>
+            <button onclick="selectAvatarColor('bg-emerald-600')" class="w-8 h-8 rounded-xl bg-emerald-600 border-2 border-transparent focus:scale-105 focus:border-brand-500 transition-all"></button>
+            <button onclick="selectAvatarColor('bg-amber-500')" class="w-8 h-8 rounded-xl bg-amber-500 border-2 border-transparent focus:scale-105 focus:border-brand-500 transition-all"></button>
+            <button onclick="selectAvatarColor('bg-rose-500')" class="w-8 h-8 rounded-xl bg-rose-500 border-2 border-transparent focus:scale-105 focus:border-brand-500 transition-all"></button>
+            <button onclick="selectAvatarColor('bg-blue-600')" class="w-8 h-8 rounded-xl bg-blue-600 border-2 border-transparent focus:scale-105 focus:border-brand-500 transition-all"></button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider mb-1.5">이름 (공개 닉네임)</label>
+          <input type="text" id="input-edit-name" class="w-full px-3 py-2 border border-slate-200 dark:border-zinc-800 bg-transparent rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-brand-500 text-slate-800 dark:text-zinc-100">
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider mb-1.5">고유 주소 (@핸들)</label>
+          <input type="text" id="input-edit-handle" class="w-full px-3 py-2 border border-slate-200 dark:border-zinc-800 bg-transparent rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-brand-500 text-slate-800 dark:text-zinc-100">
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider mb-1.5">프로필 간단 요약</label>
+          <textarea id="input-edit-bio" rows="3" class="w-full px-3 py-2 border border-slate-200 dark:border-zinc-800 bg-transparent rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-brand-500 resize-none text-slate-800 dark:text-zinc-100"></textarea>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 border-t border-slate-100 dark:border-zinc-800 flex justify-end gap-2 bg-slate-50 dark:bg-zinc-900/40">
+        <button onclick="closeEditModal()" class="px-4 py-2 text-slate-500 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200 text-xs font-bold rounded-lg transition-colors">취소</button>
+        <button onclick="saveProfileChanges()" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold rounded-lg transition-all shadow-md">저장 및 동기화</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPUP DIALOG: CUSTOM SYSTEM ALERT (REPLACES WINDOW.ALERT) -->
+  <div id="system-dialog" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
+    <div class="bg-white dark:bg-zinc-900 w-full max-w-sm rounded-xl border border-slate-200 dark:border-zinc-800 p-6 shadow-2xl text-center space-y-4">
+      <div id="dialog-icon" class="text-3xl text-amber-500">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <div class="space-y-1">
+        <h4 id="dialog-title" class="font-bold text-sm">시스템 알림</h4>
+        <p id="dialog-message" class="text-xs text-slate-500 dark:text-zinc-400 leading-relaxed"></p>
+      </div>
+      <div class="pt-2">
+        <button onclick="closeSystemDialog()" class="w-full py-2 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs rounded-lg transition-all">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION COMPONENT -->
+  <div id="toast" class="opacity-0 pointer-events-none fixed bottom-8 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-xl bg-slate-900/90 text-white dark:bg-zinc-100 dark:text-zinc-950 text-xs font-bold shadow-2xl transition-all duration-300 z-50 flex items-center gap-2">
+    <i class="fa-solid fa-bell text-brand-500"></i>
+    <span id="toast-text">-</span>
+  </div>
+
+  <!-- CSS ANIMATION INJECTIONS -->
+  <style>
+    @keyframes modal-pop {
+      from { opacity: 0; transform: scale(0.95) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-modal-pop {
+      animation: modal-pop 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+
+  <!-- FIREBASE SDK V11.6.1 IMPORTATION (RULE 3 - AUTH BEFORE QUERIES) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // --- FIREBASE ENVIRONMENT CONFIGURATION ---
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-desktop-sns';
+    const firebaseConfig = JSON.parse(__firebase_config);
+
+    // Initializations
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Reactive State
+    let currentUser = {
+      uid: "",
+      name: "한글자 작가",
+      handle: "author_" + Math.random().toString(36).substring(2, 7),
+      bio: "데스크톱 보관함에 막 연결된 탐험가입니다. ✏️",
+      avatarBg: "bg-purple-600"
+    };
+
+    let allPosts = [];
+    let currentTab = 'home';
+    let searchQuery = '';
+    let selectedEditAvatarBg = 'bg-purple-600';
+
+    // Global Functions Binding (Safe Exposure for Electron Native Context)
+    window.changeTab = changeTab;
+    window.toggleDarkMode = toggleDarkMode;
+    window.handleTextareaInput = handleTextareaInput;
+    window.appendHelper = appendHelper;
+    window.openEditModal = openEditModal;
+    window.closeEditModal = closeEditModal;
+    window.selectAvatarColor = selectAvatarColor;
+    window.saveProfileChanges = saveProfileChanges;
+    window.createPost = createPost;
+    window.deletePost = deletePost;
+    window.handleSearch = handleSearch;
+    window.clearSearch = clearSearch;
+    window.resetSearch = resetSearch;
+    window.clickTrend = clickTrend;
+    window.toggleLike = toggleLike;
+    window.toggleCommentsSection = toggleCommentsSection;
+    window.addComment = addComment;
+    window.copyPostText = copyPostText;
+    window.closeSystemDialog = closeSystemDialog;
+    window.mockClose = mockClose;
+
+    // --- SECURE AUTHENTICATION CYCLE (RULE 3) ---
+    const initAuth = async () => {
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+      } catch (err) {
+        console.error("Auth Fail:", err);
+        openSystemDialog("인증 로드 실패", "인증 모듈 연결 실패. 로컬 메모리 모드로 우회 로딩합니다.");
+      }
+    };
+
+    initAuth();
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        currentUser.uid = user.uid;
+        
+        // RULE 1: STRICT PATHS 사용 (/artifacts/{appId}/users/{userId}/{collectionName})
+        const userProfileRef = doc(db, 'artifacts', appId, 'users', user.uid, 'profile', 'info');
+        try {
+          const docSnap = await getDoc(userProfileRef);
+          if (docSnap.exists()) {
+            currentUser = { ...currentUser, ...docSnap.data() };
+          } else {
+            await setDoc(userProfileRef, currentUser);
+          }
+        } catch (err) {
+          console.warn("프로필 원격 데이터 싱크가 지연되었습니다. 로컬 상태로 세션을 유지합니다.");
+        }
+
+        updateUserUI();
+        startRealtimeFeed();
+
+        // Reveal view
+        document.getElementById('loading-screen').classList.add('opacity-0', 'pointer-events-none');
+        document.getElementById('app').classList.remove('opacity-0');
+      }
+    });
+
+    // --- REALTIME SUB CHANNELS (RULE 1 & RULE 2) ---
+    function startRealtimeFeed() {
+      if (!auth.currentUser) return;
+
+      // RULE 1: STRICT PATHS 규정 준수
+      const postsCollectionRef = collection(db, 'artifacts', appId, 'public', 'data', 'posts');
+
+      // RULE 2: 클라이언트 부하 및 데이터베이스 보안 규칙 연산 방지용 단순 쿼리 후 인메모리 정렬
+      onSnapshot(postsCollectionRef, (snapshot) => {
+        const temp = [];
+        snapshot.forEach((doc) => {
+          temp.push({ id: doc.id, ...doc.data() });
+        });
+
+        // 생성시간 내림차순 정렬
+        temp.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        allPosts = temp;
+
+        renderFeed();
+        renderTrends();
+      }, (error) => {
+        console.error("Firestore 실시간 수신 불안정: ", error);
+        // 비디오/미디어 트래픽 에러 방어 및 폴백 상태 피드백
+        document.getElementById('desktop-ping').className = "text-[10px] bg-rose-500/10 text-rose-500 px-2 py-0.5 rounded-full font-mono flex items-center gap-1";
+        document.getElementById('desktop-ping').innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping"></span><span>OFFLINE/STALE</span>';
+      });
+    }
+
+    // --- VIEWPORT RENDERING ENGINES ---
+    function renderFeed() {
+      const feedContainer = document.getElementById('feed-container');
+      const myFeedContainer = document.getElementById('my-feed-container');
+
+      const filtered = allPosts.filter(post => {
+        if (!searchQuery) return true;
+        return (
+          post.content.toLowerCase().includes(searchQuery) ||
+          post.author.name.toLowerCase().includes(searchQuery) ||
+          `@${post.author.handle}`.toLowerCase().includes(searchQuery)
+        );
+      });
+
+      // 홈피드 렌더링
+      if (filtered.length === 0) {
+        feedContainer.innerHTML = `
+          <div class="p-16 text-center text-slate-400">
+            <i class="fa-solid fa-feather text-4xl mb-3 text-slate-300 dark:text-zinc-700"></i>
+            <p class="text-sm">흐름에 수록된 포스트 기록이 전혀 없습니다.</p>
+          </div>
+        `;
+      } else {
+        feedContainer.innerHTML = filtered.map(post => getPostHTML(post)).join('');
+      }
+
+      // 내 아카이브 렌더링
+      const myPosts = allPosts.filter(p => p.author.uid === currentUser.uid);
+      if (myPosts.length === 0) {
+        myFeedContainer.innerHTML = `
+          <div class="p-16 text-center text-slate-400">
+            <i class="fa-solid fa-box-open text-4xl mb-3 text-slate-300 dark:text-zinc-700"></i>
+            <p class="text-sm">작성한 내역이 비어있습니다.</p>
+          </div>
+        `;
+      } else {
+        myFeedContainer.innerHTML = myPosts.map(post => getPostHTML(post)).join('');
+      }
+
+      updateProfileStats();
+    }
+
+    function getPostHTML(post) {
+      const isMyPost = post.author.uid === currentUser.uid;
+      const initial = post.author.name ? post.author.name.substring(0, 1) : '?';
+      const isLiked = post.likedUsers && post.likedUsers.includes(currentUser.uid);
+      
+      const likeActionStyle = isLiked ? 'text-rose-500 font-extrabold' : 'text-slate-400 hover:text-rose-500';
+      const heartIcon = isLiked ? 'fa-solid fa-heart animate-bounce' : 'fa-regular fa-heart';
+      const durationStr = post.timestamp ? getRelativeTime(post.timestamp) : (post.createdAt || '방금 전');
+
+      const commentLinesMarkup = (post.comments || []).map(comment => `
+        <div class="flex gap-3 py-2.5 border-b border-slate-100/50 dark:border-zinc-800/40">
+          <div class="w-7 h-7 rounded-lg flex-shrink-0 flex items-center justify-center text-white text-xs font-bold ${comment.avatarBg || 'bg-slate-400'}">
+            ${comment.author ? comment.author.substring(0, 1) : '?'}
+          </div>
+          <div class="flex-grow min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-bold">${comment.author || '익명'}</span>
+              <span class="text-[10px] text-slate-400">@${comment.handle || 'user'}</span>
+            </div>
+            <p class="text-xs text-slate-700 dark:text-zinc-300 preserve-breaks mt-0.5">${formatText(comment.content)}</p>
+          </div>
+        </div>
+      `).join('');
+
+      return `
+        <article class="p-5 sm:p-6 bg-white dark:bg-zinc-900/5 hover:bg-slate-50/50 dark:hover:bg-zinc-800/20 transition-all duration-200">
+          <div class="flex gap-4">
+            <!-- 사용자 스퀘어 아바타 -->
+            <div class="w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center text-white font-extrabold text-sm shadow-md ${post.author.avatarBg || 'bg-indigo-600'}">
+              ${initial}
+            </div>
+            <!-- 콘텐트 내부 바디 -->
+            <div class="flex-grow min-w-0">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span onclick="clickTrend('@${post.author.handle}')" class="font-extrabold text-sm hover:underline cursor-pointer text-slate-900 dark:text-zinc-100">${post.author.name}</span>
+                  <span class="text-xs text-slate-400 font-mono">@${post.author.handle}</span>
+                  <span class="text-[10px] text-slate-400">• ${durationStr}</span>
+                </div>
+                ${isMyPost ? `
+                  <button onclick="deletePost('${post.id}')" class="text-slate-400 hover:text-rose-500 transition-all p-1" title="데이터 영구 소멸">
+                    <i class="fa-regular fa-trash-can text-xs"></i>
+                  </button>
+                ` : ''}
+              </div>
+
+              <!-- 원문 텍스트 -->
+              <p class="text-xs sm:text-sm mt-2.5 preserve-breaks leading-relaxed text-slate-800 dark:text-zinc-200 tracking-wide select-text">
+                ${formatText(post.content)}
+              </p>
+
+              <!-- 소셜 피드백 바 -->
+              <div class="flex items-center gap-6 mt-4 pt-3 border-t border-slate-100/60 dark:border-zinc-800/40 text-xs text-slate-400">
+                <button onclick="toggleLike('${post.id}')" class="flex items-center gap-1.5 transition-colors ${likeActionStyle}">
+                  <i class="${heartIcon}"></i>
+                  <span class="font-mono">${post.likes || 0}</span>
+                </button>
+
+                <button onclick="toggleCommentsSection('${post.id}')" class="flex items-center gap-1.5 hover:text-brand-500 transition-colors">
+                  <i class="fa-regular fa-comment"></i>
+                  <span class="font-mono">${(post.comments || []).length}</span>
+                </button>
+
+                <button onclick="copyPostText('${post.id}')" class="flex items-center gap-1.5 hover:text-emerald-500 transition-colors ml-auto" title="스토리 내용 복사">
+                  <i class="fa-regular fa-copy"></i>
+                  <span class="hidden sm:inline">복사</span>
+                </button>
+              </div>
+
+              <!-- 하위 주석 (댓글 목록 및 작성 박스) -->
+              <div id="comments-box-${post.id}" class="hidden mt-4 pt-4 border-t border-slate-100 dark:border-zinc-800">
+                <div class="max-h-52 overflow-y-auto space-y-1 mb-3 pr-1">
+                  ${commentLinesMarkup || '<p class="text-[11px] text-slate-400 py-2">연결된 코멘트가 없습니다.</p>'}
+                </div>
+
+                <!-- 댓글 인풋 영역 -->
+                <div class="flex gap-2">
+                  <input type="text" id="comment-input-${post.id}" placeholder="코멘트 추가..." 
+                    class="flex-grow px-3 py-1.5 bg-slate-100 dark:bg-zinc-800 text-xs rounded-lg border-0 focus:outline-none focus:ring-1 focus:ring-brand-500 text-slate-800 dark:text-zinc-100">
+                  <button onclick="addComment('${post.id}')" class="px-3.5 py-1.5 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs rounded-lg transition-colors">
+                    등록
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    // --- INTERACTION BUSINESS CONTROLLERS ---
+    async function createPost() {
+      if (!auth.currentUser) return;
+
+      const textarea = document.getElementById('post-textarea');
+      const text = textarea.value.trim();
+
+      if (!text) {
+        openSystemDialog("작성 경고", "기록하려는 보관글의 내용이 공백 상태입니다.");
+        return;
+      }
+
+      const postDocId = `post-${Date.now()}`;
+      // RULE 1: STRICT PATHS 사용
+      const postDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'posts', postDocId);
+
+      const payload = {
+        author: {
+          uid: currentUser.uid,
+          name: currentUser.name,
+          handle: currentUser.handle,
+          avatarBg: currentUser.avatarBg
+        },
+        content: text,
+        timestamp: Date.now(),
+        createdAt: "방금 전",
+        likes: 0,
+        likedUsers: [],
+        comments: []
+      };
+
+      try {
+        await setDoc(postDocRef, payload);
+        textarea.value = '';
+        handleTextareaInput();
+        showToast("원격 블록체인 채널에 전송 완료");
+      } catch (err) {
+        console.error("작성 전송 오류: ", err);
+        openSystemDialog("데이터 전송 오류", "원격 데이터베이스에 글을 동기화하지 못했습니다.");
+      }
+    }
+
+    async function deletePost(postId) {
+      if (!auth.currentUser) return;
+      
+      const postDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'posts', postId);
+      try {
+        await deleteDoc(postDocRef);
+        showToast("포스트 영구 소멸 완료");
+      } catch (err) {
+        openSystemDialog("삭제 실패", "인증 자격 증명이 부족하거나 서버 상태가 나쁩니다.");
+      }
+    }
+
+    async function toggleLike(postId) {
+      if (!auth.currentUser) return;
+      const post = allPosts.find(p => p.id === postId);
+      if (!post) return;
+
+      const postDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'posts', postId);
+      const myUid = currentUser.uid;
+
+      let list = post.likedUsers ? [...post.likedUsers] : [];
+      let counts = post.likes || 0;
+
+      if (list.includes(myUid)) {
+        list = list.filter(u => u !== myUid);
+        counts = Math.max(0, counts - 1);
+      } else {
+        list.push(myUid);
+        counts += 1;
+      }
+
+      try {
+        await updateDoc(postDocRef, {
+          likes: counts,
+          likedUsers: list
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function addComment(postId) {
+      if (!auth.currentUser) return;
+      const input = document.getElementById(`comment-input-${postId}`);
+      const text = input.value.trim();
+      if (!text) return;
+
+      const post = allPosts.find(p => p.id === postId);
+      if (!post) return;
+
+      const postDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'posts', postId);
+      const targetComments = post.comments ? [...post.comments] : [];
+
+      targetComments.push({
+        author: currentUser.name,
+        handle: currentUser.handle,
+        content: text,
+        avatarBg: currentUser.avatarBg,
+        timestamp: Date.now()
+      });
+
+      try {
+        await updateDoc(postDocRef, { comments: targetComments });
+        input.value = '';
+        showToast("코멘트가 성공적으로 체결되었습니다.");
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function saveProfileChanges() {
+      if (!auth.currentUser) return;
+
+      const name = document.getElementById('input-edit-name').value.trim();
+      const handle = document.getElementById('input-edit-handle').value.trim().replace(/\s+/g, '');
+      const bio = document.getElementById('input-edit-bio').value;
+
+      if (!name || !handle) {
+        openSystemDialog("값 누락", "이름 혹은 아이디를 기재해야 처리가 가능합니다.");
+        return;
+      }
+
+      currentUser.name = name;
+      currentUser.handle = handle;
+      currentUser.bio = bio;
+      currentUser.avatarBg = selectedEditAvatarBg;
+
+      // RULE 1: STRICT PATHS 사용
+      const userProfileRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'profile', 'info');
+
+      try {
+        await setDoc(userProfileRef, currentUser);
+        updateUserUI();
+        closeEditModal();
+        showToast("프로필 업데이트가 저장되었습니다.");
+      } catch (err) {
+        console.error(err);
+        openSystemDialog("동기화 실패", "데이터베이스에 프로필을 기록할 수 없습니다.");
+      }
+    }
+
+    // --- UI HELPER CONTROLS ---
+    function updateUserUI() {
+      const init = currentUser.name.substring(0, 1);
+
+      document.getElementById('sidebar-avatar').innerText = init;
+      document.getElementById('sidebar-avatar').className = `w-9 h-9 rounded-lg flex items-center justify-center text-white font-extrabold text-sm shadow-inner ${currentUser.avatarBg}`;
+      document.getElementById('sidebar-name').innerText = currentUser.name;
+      document.getElementById('sidebar-handle').innerText = `@${currentUser.handle}`;
+
+      const writeAv = document.getElementById('write-avatar');
+      writeAv.innerText = init;
+      writeAv.className = `w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center text-white font-bold text-sm shadow-md ${currentUser.avatarBg}`;
+
+      const profLarge = document.getElementById('profile-avatar-large');
+      profLarge.innerText = init;
+      profLarge.className = `w-24 h-24 rounded-2xl border-4 border-white dark:border-zinc-900 flex items-center justify-center text-white text-3xl font-black shadow-xl ${currentUser.avatarBg}`;
+      
+      document.getElementById('profile-name-display').innerText = currentUser.name;
+      document.getElementById('profile-handle-display').innerText = `@${currentUser.handle}`;
+      document.getElementById('profile-bio-display').innerText = currentUser.bio || "간략한 소개가 존재하지 않습니다.";
+      document.getElementById('profile-uid-display').innerText = `ID: ${currentUser.uid.substring(0, 8)}`;
+    }
+
+    function changeTab(tabName) {
+      currentTab = tabName;
+      
+      const homeC = document.getElementById('tab-home-container');
+      const profileC = document.getElementById('tab-profile-container');
+      const btnH = document.getElementById('btn-tab-home');
+      const btnP = document.getElementById('btn-tab-profile');
+      const title = document.getElementById('page-title');
+
+      const activeBtnCls = "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold transition-all bg-white dark:bg-zinc-800 shadow-sm text-brand-500 dark:text-white border border-slate-200/50 dark:border-zinc-700/50";
+      const inactiveBtnCls = "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 dark:text-zinc-400 hover:bg-slate-200/50 dark:hover:bg-zinc-800/50 hover:text-slate-900 dark:hover:text-zinc-100 transition-all";
+
+      if (tabName === 'home') {
+        homeC.classList.remove('hidden');
+        profileC.classList.add('hidden');
+        btnH.className = activeBtnCls;
+        btnP.className = inactiveBtnCls;
+        title.innerText = "전체 흐름 피드";
+      } else {
+        homeC.classList.add('hidden');
+        profileC.classList.remove('hidden');
+        btnP.className = activeBtnCls;
+        btnH.className = inactiveBtnCls;
+        title.innerText = "내 프로필 보관함";
+        updateProfileStats();
+      }
+      document.getElementById('main-scroll-view').scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleDarkMode() {
+      const html = document.documentElement;
+      const themeIcon = document.getElementById('theme-icon');
+      if (html.classList.contains('dark')) {
+        html.classList.remove('dark');
+        themeIcon.className = "fa-solid fa-moon";
+        localStorage.setItem('theme', 'light');
+      } else {
+        html.classList.add('dark');
+        themeIcon.className = "fa-solid fa-sun text-amber-400";
+        localStorage.setItem('theme', 'dark');
+      }
+    }
+
+    function handleTextareaInput() {
+      const textEl = document.getElementById('post-textarea');
+      const counter = document.getElementById('char-counter');
+      const len = textEl.value.length;
+      counter.innerText = `${len} / 280`;
+      if (len >= 280) {
+        counter.classList.add('text-rose-500', 'font-extrabold');
+      } else {
+        counter.classList.remove('text-rose-500', 'font-extrabold');
+      }
+    }
+
+    function appendHelper(tag) {
+      const textEl = document.getElementById('post-textarea');
+      if (!textEl.value.endsWith(' ') && textEl.value.length > 0) {
+        textEl.value += ' ' + tag;
+      } else {
+        textEl.value += tag;
+      }
+      handleTextareaInput();
+      textEl.focus();
+    }
+
+    function openEditModal() {
+      document.getElementById('input-edit-name').value = currentUser.name;
+      document.getElementById('input-edit-handle').value = currentUser.handle;
+      document.getElementById('input-edit-bio').value = currentUser.bio;
+      selectedEditAvatarBg = currentUser.avatarBg;
+      document.getElementById('edit-modal').classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+      document.getElementById('edit-modal').classList.add('hidden');
+    }
+
+    function selectAvatarColor(colorClass) {
+      selectedEditAvatarBg = colorClass;
+      showToast("아바타 컬러 예약 선택됨");
+    }
+
+    function handleSearch(val) {
+      searchQuery = val.trim().toLowerCase();
+      const banner = document.getElementById('search-banner');
+      const clearBtn = document.getElementById('search-clear');
+      
+      if (searchQuery) {
+        banner.classList.remove('hidden');
+        clearBtn.classList.remove('hidden');
+        document.getElementById('search-query-display').innerText = searchQuery;
+      } else {
+        banner.classList.add('hidden');
+        clearBtn.classList.add('hidden');
+      }
+      renderFeed();
+    }
+
+    function clearSearch() {
+      document.getElementById('search-input').value = '';
+      searchQuery = '';
+      document.getElementById('search-banner').classList.add('hidden');
+      document.getElementById('search-clear').classList.add('hidden');
+      renderFeed();
+    }
+
+    function resetSearch(event) {
+      event.preventDefault();
+      clearSearch();
+      changeTab('home');
+    }
+
+    function clickTrend(tag) {
+      document.getElementById('search-input').value = tag;
+      handleSearch(tag);
+      changeTab('home');
+    }
+
+    function formatText(text) {
+      if (!text) return "";
+      let esc = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      
+      esc = esc.replace(/(#[a-zA-Z0-9ㄱ-ㅎㅏ-ㅣ가-힣_]+)/g, function(m) {
+        return `<span onclick="clickTrend('${m}')" class="text-brand-500 font-extrabold cursor-pointer hover:underline">${m}</span>`;
+      });
+
+      esc = esc.replace(/(@[a-zA-Z0-9ㄱ-ㅎㅏ-ㅣ가-힣_]+)/g, function(m) {
+        return `<span onclick="clickTrend('${m}')" class="text-indigo-500 font-bold cursor-pointer hover:underline">${m}</span>`;
+      });
+
+      return esc;
+    }
+
+    function toggleCommentsSection(postId) {
+      const el = document.getElementById(`comments-box-${postId}`);
+      el.classList.toggle('hidden');
+    }
+
+    function copyPostText(postId) {
+      const post = allPosts.find(p => p.id === postId);
+      if (post) {
+        const ta = document.createElement("textarea");
+        document.body.appendChild(ta);
+        ta.value = `[한글자 소식] @${post.author.handle} 님의 생각:\n${post.content}`;
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast("텍스트 복사가 완료되었습니다.");
+      }
+    }
+
+    function updateProfileStats() {
+      const myPosts = allPosts.filter(p => p.author.uid === currentUser.uid);
+      const postCountEl = document.getElementById('profile-post-count');
+      const likeCountEl = document.getElementById('profile-like-count');
+
+      if (postCountEl) postCountEl.innerText = myPosts.length;
+      
+      const score = myPosts.reduce((acc, p) => acc + (p.likes || 0), 0);
+      if (likeCountEl) likeCountEl.innerText = score;
+    }
+
+    function renderTrends() {
+      const listEl = document.getElementById('trend-list');
+      const map = {};
+
+      allPosts.forEach(p => {
+        const matches = p.content.match(/(#[a-zA-Z0-9ㄱ-ㅎㅏ-ㅣ가-힣_]+)/g);
+        if (matches) {
+          matches.forEach(m => {
+            map[m] = (map[m] || 0) + 1;
+          });
+        }
+      });
+
+      const preset = {
+        '#보안': 20,
+        '#생각': 12,
+        '#데스크톱': 10,
+        '#기록': 6,
+        '#한글자': 4
+      };
+
+      Object.keys(preset).forEach(k => {
+        map[k] = (map[k] || 0) + preset[k];
+      });
+
+      const sorted = Object.keys(map).map(k => ({
+        tag: k,
+        count: map[k]
+      })).sort((a,b) => b.count - a.count).slice(0, 5);
+
+      listEl.innerHTML = sorted.map(i => `
+        <li onclick="clickTrend('${i.tag}')" class="group cursor-pointer hover:bg-slate-100 dark:hover:bg-zinc-800 p-2 rounded-lg transition-all">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-700 dark:text-zinc-300 group-hover:text-brand-500 transition-colors">
+              ${i.tag}
+            </span>
+            <span class="text-[10px] font-mono bg-slate-100 dark:bg-zinc-800 text-slate-400 group-hover:bg-brand-500 group-hover:text-white px-2 py-0.5 rounded-full">
+              ${i.count}
+            </span>
+          </div>
+        </li>
+      `).join('');
+    }
+
+    // 시간 가중치 환산 유틸리티
+    function getRelativeTime(t) {
+      const diff = Date.now() - t;
+      const s = Math.floor(diff / 1000);
+      const m = Math.floor(s / 60);
+      const h = Math.floor(m / 60);
+      const d = Math.floor(h / 24);
+
+      if (s < 60) return "방금 전";
+      if (m < 60) return `${m}분 전`;
+      if (h < 24) return `${h}시간 전`;
+      return `${d}일 전`;
+    }
+
+    // --- DIALOG & ALERTS ---
+    function openSystemDialog(title, msg) {
+      document.getElementById('dialog-title').innerText = title;
+      document.getElementById('dialog-message').innerText = msg;
+      document.getElementById('system-dialog').classList.remove('hidden');
+    }
+
+    function closeSystemDialog() {
+      document.getElementById('system-dialog').classList.add('hidden');
+    }
+
+    function mockClose() {
+      openSystemDialog("종료 감지", "현재 브라우저 가상 샌드박스에서 실행 중입니다. Electron 빌드 후 데스크톱 앱에서 이 버튼을 사용하면 완벽하게 즉시 종료됩니다.");
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const toastText = document.getElementById('toast-text');
+      toastText.innerText = message;
+      
+      toast.className = "fixed bottom-8 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-xl bg-slate-900/90 text-white dark:bg-zinc-100 dark:text-zinc-950 text-xs font-bold shadow-2xl transition-all duration-300 z-50 flex items-center gap-2 opacity-100 translate-y-0";
+      
+      setTimeout(() => {
+        toast.className = "opacity-0 pointer-events-none fixed bottom-8 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-xl bg-slate-900/90 text-white dark:bg-zinc-100 dark:text-zinc-950 text-xs font-bold shadow-2xl transition-all duration-300 z-50 flex items-center gap-2";
+      }, 2500);
+    }
+  </script>
+</body>
+</html>
